@@ -1,0 +1,68 @@
+name: Flask Docker CI/CD
+
+# Hangi durumlarda çalıştırılacak
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  # Manuel olarak da tetiklenebilir
+  workflow_dispatch:
+
+jobs:
+  # Test işlemi
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v2
+    
+    - name: Python Kurulumu
+      uses: actions/setup-python@v2
+      with:
+        python-version: 3.11
+    
+    - name: Bağımlılıkları Yükleme
+      run: |
+        python -m pip install --upgrade pip
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+    
+    - name: Testleri Çalıştırma
+      run: |
+        # Basit bir test: uygulamanın import edilebilmesi
+        python -c "from app import app; print('Uygulama başarıyla import edildi')"
+
+  # Docker image oluşturma
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v2
+    
+    - name: Docker Image Oluşturma
+      run: docker build -t flask-docker-demo:${{ github.sha }} .
+    
+    - name: Image'ı Test Etme
+      run: |
+        # Uygulamayı başlat
+        docker run -d --name flask-test -p 8000:8000 flask-docker-demo:${{ github.sha }}
+        # Biraz bekle
+        sleep 5
+        # Sağlık kontrolü
+        curl -f http://localhost:8000/healthz || exit 1
+    
+    # Docker Hub'a push işlemi (opsiyonel)
+    # Bu kısım için Docker Hub kullanıcı adı ve token gerekli (GitHub Secrets'ta tanımlanmalı)
+    # - name: Docker Hub'a Login
+    #   uses: docker/login-action@v1
+    #   with:
+    #     username: ${{ secrets.DOCKER_HUB_USERNAME }}
+    #     password: ${{ secrets.DOCKER_HUB_TOKEN }}
+    # 
+    # - name: Docker Hub'a Push
+    #   run: |
+    #     # Image'a doğru tag'i ver
+    #     docker tag flask-docker-demo:${{ github.sha }} ${{ secrets.DOCKER_HUB_USERNAME }}/flask-docker-demo:latest
+    #     # Push işlemini gerçekleştir
+    #     docker push ${{ secrets.DOCKER_HUB_USERNAME }}/flask-docker-demo:latest
