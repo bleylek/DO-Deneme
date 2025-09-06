@@ -31,6 +31,8 @@ jobs:
       run: |
         # Basit bir test: uygulamanın import edilebilmesi
         python -c "from app import app; print('Uygulama başarıyla import edildi')"
+        # Pytest ile testleri çalıştır
+        pytest test_app.py -v
 
   # Docker image oluşturma
   build:
