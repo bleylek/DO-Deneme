@@ -6,7 +6,7 @@ app = Flask(__name__)
 @app.get("/")
 def index():
     name = os.getenv("APP_NAME", "Flask in Docker")
-    return f"Merhaba! {name} çalışıyor."
+    return f"Merhaba! {name} çalışıyor. Bu değişiklik otomatik olarak yayınlandı!"
 
 @app.get("/healthz")
 def healthz():
